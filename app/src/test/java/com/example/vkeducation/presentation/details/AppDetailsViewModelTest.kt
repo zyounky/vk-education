@@ -5,6 +5,10 @@ import com.example.vkeducation.data.AppDetailsDto
 import com.example.vkeducation.data.AppDetailsRepository
 import com.example.vkeducation.data.AppDto
 import com.example.vkeducation.data.AppsApi
+import com.example.vkeducation.domain.usecase.LoadAppDetailsUseCase
+import com.example.vkeducation.domain.model.AppDetails
+import com.example.vkeducation.domain.repository.DetailsRepository
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -75,9 +79,42 @@ class AppDetailsViewModelTest {
         assertEquals(InstallState.Installed, viewModel.installState)
     }
 
+    @Test
+    fun failedDetailsLoadCanBeRetriedWithoutDuplicateRequests() = runTest(dispatcher) {
+        val requestedIds = mutableListOf<String>()
+        val details = AppDetails(
+            name = "QuickNote",
+            developer = "QuickSoft",
+            category = "Notes",
+            ageRating = 3,
+            size = 8.2,
+            iconUrl = null,
+            screenshots = emptyList(),
+            description = "Notes and lists"
+        )
+        val viewModel = AppDetailsViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(APP_ID_ARGUMENT to "quicknote")),
+            loadAppDetailsUseCase = LoadAppDetailsUseCase(DetailsRepository { id ->
+                requestedIds.add(id)
+                if (requestedIds.size == 1) throw IOException("Offline")
+                details
+            })
+        )
+        runCurrent()
+        assertEquals(AppDetailsState.Error, viewModel.state.value)
+
+        viewModel.retry()
+        viewModel.retry()
+        assertEquals(AppDetailsState.Loading, viewModel.state.value)
+        runCurrent()
+
+        assertEquals(AppDetailsState.Content(details), viewModel.state.value)
+        assertEquals(listOf("quicknote", "quicknote"), requestedIds)
+    }
+
     private fun createViewModel() = AppDetailsViewModel(
         savedStateHandle = SavedStateHandle(mapOf(APP_ID_ARGUMENT to "quicknote")),
-        repository = AppDetailsRepository(object : AppsApi {
+        loadAppDetailsUseCase = LoadAppDetailsUseCase(AppDetailsRepository(object : AppsApi {
             override suspend fun getCatalog(): List<AppDto> = emptyList()
 
             override suspend fun getAppDetails(id: String): AppDetailsDto {
@@ -94,7 +131,7 @@ class AppDetailsViewModelTest {
                     description = "Notes and lists"
                 )
             }
-        })
+        }))
     )
 
     private val AppDetailsViewModel.installState: InstallState

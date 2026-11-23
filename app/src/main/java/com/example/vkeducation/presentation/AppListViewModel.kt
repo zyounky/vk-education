@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vkeducation.data.RatingsRepository
 import com.example.vkeducation.domain.model.AppInfo
-import com.example.vkeducation.domain.repository.AppsRepository
+import com.example.vkeducation.domain.usecase.LoadAppsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -42,7 +42,7 @@ sealed interface AppListEvent {
 
 @HiltViewModel
 class AppListViewModel @Inject constructor(
-    private val repository: AppsRepository,
+    private val loadAppsUseCase: LoadAppsUseCase,
     private val ratingsRepository: RatingsRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<AppListUiState>(AppListUiState.Loading)
@@ -99,7 +99,7 @@ class AppListViewModel @Inject constructor(
     private fun loadApps() {
         viewModelScope.launch {
             _uiState.value = try {
-                AppListUiState.Loaded(repository.loadApps())
+                AppListUiState.Loaded(loadAppsUseCase())
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {

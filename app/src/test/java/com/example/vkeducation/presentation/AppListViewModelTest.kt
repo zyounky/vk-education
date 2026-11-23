@@ -4,6 +4,7 @@ import com.example.vkeducation.data.RatingsRepository
 import com.example.vkeducation.data.SimulatedRatingsApi
 import com.example.vkeducation.domain.model.AppInfo
 import com.example.vkeducation.domain.repository.AppsRepository
+import com.example.vkeducation.domain.usecase.LoadAppsUseCase
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,7 +28,7 @@ class AppListViewModelTest {
     private val sampleApp = AppInfo("telegram", "Telegram", "Messenger", "Communication")
 
     private fun createViewModel(repository: AppsRepository) =
-        AppListViewModel(repository, RatingsRepository(SimulatedRatingsApi()))
+        AppListViewModel(LoadAppsUseCase(repository), RatingsRepository(SimulatedRatingsApi()))
 
     @Before
     fun setUp() {

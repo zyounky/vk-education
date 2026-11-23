@@ -3,6 +3,7 @@ package com.example.vkeducation.data
 import com.example.vkeducation.domain.model.AppInfo
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -11,12 +12,107 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 class RemoteAppsRepositoryTest {
     private val requests = ConcurrentLinkedQueue<Request>()
+
+    @Test
+    fun mapsEveryCatalogFieldWithoutChangingOrderOrMergingDuplicateNames() = runTest {
+        val api = FakeAppsApi(
+            catalogResponse = {
+                listOf(
+                    AppDto("second", " Заметки ", "Описание café 📚", "Работа", "https://example.com/notes.png"),
+                    AppDto("first", " Заметки ", "Другое описание", "", null)
+                )
+            }
+        )
+        val repository = RemoteAppsRepository(api, AppMapper())
+
+        assertEquals(
+            listOf(
+                AppInfo("second", " Заметки ", "Описание café 📚", "Работа", "https://example.com/notes.png"),
+                AppInfo("first", " Заметки ", "Другое описание", "", null)
+            ),
+            repository.loadApps()
+        )
+        assertEquals(1, api.catalogRequests)
+        assertEquals(emptyList<String>(), api.detailsRequests)
+    }
+
+    @Test
+    fun returnsAnEmptyCatalogWithoutRequestingAppDetails() = runTest {
+        val api = FakeAppsApi(catalogResponse = { emptyList() })
+        val repository = RemoteAppsRepository(api, AppMapper())
+
+        assertEquals(emptyList<AppInfo>(), repository.loadApps())
+        assertEquals(1, api.catalogRequests)
+        assertEquals(emptyList<String>(), api.detailsRequests)
+    }
+
+    @Test
+    fun readsUpdatedServerDataOnEveryLoad() = runTest {
+        val original = AppDto("app", "Original", "First description", "Work", null)
+        val updated = original.copy(name = "Updated", iconUrl = "https://example.com/new.png")
+        val api = FakeAppsApi(catalogResponse = { listOf(original) })
+        val repository = RemoteAppsRepository(api, AppMapper())
+
+        assertEquals(
+            listOf(AppInfo("app", "Original", "First description", "Work")),
+            repository.loadApps()
+        )
+        api.catalogResponse = { listOf(updated) }
+        assertEquals(
+            listOf(AppInfo("app", "Updated", "First description", "Work", "https://example.com/new.png")),
+            repository.loadApps()
+        )
+        assertEquals(2, api.catalogRequests)
+    }
+
+    @Test
+    fun propagatesCatalogFailureWithoutReplacingIt() = runTest {
+        val failure = IOException("Catalog unavailable")
+        val api = FakeAppsApi(catalogResponse = { throw failure })
+        val repository = RemoteAppsRepository(api, AppMapper())
+
+        val result = runCatching { repository.loadApps() }
+
+        assertSame(failure, result.exceptionOrNull())
+        assertEquals(1, api.catalogRequests)
+    }
+
+    @Test
+    fun canLoadAgainAfterAnApiFailure() = runTest {
+        val failure = IOException("Offline")
+        val api = FakeAppsApi(catalogResponse = { throw failure })
+        val repository = RemoteAppsRepository(api, AppMapper())
+
+        assertSame(failure, runCatching { repository.loadApps() }.exceptionOrNull())
+        api.catalogResponse = {
+            listOf(AppDto("recovered", "Recovered", "Available again", "Work", null))
+        }
+
+        assertEquals(
+            listOf(AppInfo("recovered", "Recovered", "Available again", "Work")),
+            repository.loadApps()
+        )
+        assertEquals(2, api.catalogRequests)
+    }
+
+    @Test
+    fun propagatesCatalogCancellationWithoutRetryingOrReturningData() = runTest {
+        val cancellation = CancellationException("Catalog request cancelled")
+        val api = FakeAppsApi(catalogResponse = { throw cancellation })
+        val repository = RemoteAppsRepository(api, AppMapper())
+
+        val result = runCatching { repository.loadApps() }
+
+        assertSame(cancellation, result.exceptionOrNull())
+        assertEquals(1, api.catalogRequests)
+    }
 
     @Test
     fun readsCurrentCatalogAndPreservesIdsDisplayFieldsAndSourceOrder() = runTest {

@@ -1,10 +1,11 @@
 package com.example.vkeducation.data
 
 import com.example.vkeducation.domain.model.AppDetails
+import com.example.vkeducation.domain.repository.DetailsRepository
 import javax.inject.Inject
 
-class AppDetailsRepository @Inject constructor(private val api: AppsApi) {
-    suspend fun loadAppDetails(id: String): AppDetails {
+class AppDetailsRepository @Inject constructor(private val api: AppsApi) : DetailsRepository {
+    override suspend fun loadAppDetails(id: String): AppDetails {
         val dto = api.getAppDetails(id)
         return AppDetails(
             name = dto.name,

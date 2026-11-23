@@ -3,7 +3,7 @@ package com.example.vkeducation.presentation.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.vkeducation.data.AppDetailsRepository
+import com.example.vkeducation.domain.usecase.LoadAppDetailsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -19,7 +19,7 @@ internal const val APP_ID_ARGUMENT = "appId"
 @HiltViewModel
 class AppDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val repository: AppDetailsRepository
+    private val loadAppDetailsUseCase: LoadAppDetailsUseCase
 ) : ViewModel() {
     private val appId = checkNotNull(savedStateHandle.get<String>(APP_ID_ARGUMENT))
     private val _state = MutableStateFlow<AppDetailsState>(AppDetailsState.Loading)
@@ -39,7 +39,7 @@ class AppDetailsViewModel @Inject constructor(
     private fun loadDetails() {
         viewModelScope.launch {
             _state.value = try {
-                AppDetailsState.Content(repository.loadAppDetails(appId))
+                AppDetailsState.Content(loadAppDetailsUseCase(appId))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {
