@@ -245,6 +245,41 @@ class AppDetailsViewModelTest {
         assertEquals(AppDetailsState.Content(app), viewModel.state.value)
     }
 
+    @Test
+    fun subscriptionFailureCancelsInstallationBeforeRetry() = runTest(dispatcher) {
+        val failSubscription = CompletableDeferred<Unit>()
+        var observations = 0
+        val repository = object : DetailsRepository {
+            override suspend fun loadAppDetails(id: String): AppDetails = app
+            override fun observeAppDetails(id: String) = flow {
+                observations++
+                emit(app)
+                if (observations == 1) {
+                    failSubscription.await()
+                    throw IOException("Database unavailable")
+                }
+                awaitCancellation()
+            }
+            override suspend fun toggleWishlist(id: String) = Unit
+        }
+        val viewModel = createViewModel(repository)
+        runCurrent()
+        viewModel.onInstallClick()
+        advanceTimeBy(450)
+        runCurrent()
+        assertEquals(InstallState.Installing(15), viewModel.content.installState)
+
+        failSubscription.complete(Unit)
+        runCurrent()
+        assertEquals(AppDetailsState.Error, viewModel.state.value)
+        viewModel.retry()
+        runCurrent()
+        advanceTimeBy(3_000)
+        runCurrent()
+
+        assertEquals(InstallState.NotInstalled, viewModel.content.installState)
+    }
+
     private fun createViewModel(repository: DetailsRepository = FakeDetailsRepository { app }) =
         AppDetailsViewModel(
             savedStateHandle = SavedStateHandle(mapOf(APP_ID_ARGUMENT to "quicknote")),

@@ -64,7 +64,11 @@ class AppDetailsViewModel @Inject constructor(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             observeAppDetailsUseCase(appId)
-                .catch { _state.value = AppDetailsState.Error }
+                .catch {
+                    installJob?.cancel()
+                    installJob = null
+                    _state.value = AppDetailsState.Error
+                }
                 .collect { app ->
                     _state.update { state ->
                         if (state is AppDetailsState.Content) {
