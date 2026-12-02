@@ -8,5 +8,7 @@ data class AppDetails(
     val size: Double,
     val iconUrl: String?,
     val screenshots: List<String>,
-    val description: String
+    val description: String,
+    val id: String = "",
+    val isInWishlist: Boolean = false
 )

@@ -1,7 +1,7 @@
 package com.example.vkeducation.domain.usecase
 
 import com.example.vkeducation.domain.model.AppDetails
-import com.example.vkeducation.domain.repository.DetailsRepository
+import com.example.vkeducation.domain.repository.FakeDetailsRepository
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -27,7 +27,7 @@ class LoadAppDetailsUseCaseTest {
     @Test
     fun forwardsTheExactIdAndReturnsAllDetails() = runTest {
         val requestedIds = mutableListOf<String>()
-        val useCase = LoadAppDetailsUseCase(DetailsRepository { id ->
+        val useCase = LoadAppDetailsUseCase(FakeDetailsRepository { id ->
             requestedIds.add(id)
             app
         })
@@ -40,7 +40,7 @@ class LoadAppDetailsUseCaseTest {
     @Test
     fun acceptsDetailsWithNoMedia() = runTest {
         val withoutMedia = app.copy(iconUrl = null, screenshots = emptyList())
-        val useCase = LoadAppDetailsUseCase(DetailsRepository { withoutMedia })
+        val useCase = LoadAppDetailsUseCase(FakeDetailsRepository { withoutMedia })
 
         assertEquals(withoutMedia, useCase("notes"))
     }
@@ -48,7 +48,7 @@ class LoadAppDetailsUseCaseTest {
     @Test
     fun loadsEachRequestedAppWithoutReusingPreviousDetails() = runTest {
         val ids = mutableListOf<String>()
-        val useCase = LoadAppDetailsUseCase(DetailsRepository { id ->
+        val useCase = LoadAppDetailsUseCase(FakeDetailsRepository { id ->
             ids.add(id)
             app.copy(name = id)
         })
@@ -61,7 +61,7 @@ class LoadAppDetailsUseCaseTest {
     @Test
     fun propagatesTheRepositoryFailure() = runTest {
         val failure = IOException("Unavailable")
-        val useCase = LoadAppDetailsUseCase(DetailsRepository { throw failure })
+        val useCase = LoadAppDetailsUseCase(FakeDetailsRepository { throw failure })
 
         try {
             useCase("notes")
@@ -74,7 +74,7 @@ class LoadAppDetailsUseCaseTest {
     @Test
     fun retriesTheRequestedIdAfterAFailedCall() = runTest {
         val ids = mutableListOf<String>()
-        val useCase = LoadAppDetailsUseCase(DetailsRepository { id ->
+        val useCase = LoadAppDetailsUseCase(FakeDetailsRepository { id ->
             ids.add(id)
             if (ids.size == 1) throw IOException("Offline")
             app
@@ -95,7 +95,7 @@ class LoadAppDetailsUseCaseTest {
     fun cancellingTheCallerCancelsTheSuspendedDetailsRequest() = runTest {
         val started = CompletableDeferred<Unit>()
         val cancelled = CompletableDeferred<Unit>()
-        val useCase = LoadAppDetailsUseCase(DetailsRepository {
+        val useCase = LoadAppDetailsUseCase(FakeDetailsRepository {
             started.complete(Unit)
             try {
                 awaitCancellation()

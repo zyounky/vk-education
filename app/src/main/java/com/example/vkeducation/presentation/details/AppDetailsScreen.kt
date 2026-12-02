@@ -18,6 +18,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -43,6 +47,11 @@ import com.example.vkeducation.R
 @Composable
 fun AppDetailsScreen(viewModel: AppDetailsViewModel, onBackClick: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val content = state as? AppDetailsState.Content
+    val isInWishlist = content?.isInWishlist == true
+    val wishlistDescription = stringResource(
+        if (isInWishlist) R.string.wishlist_added else R.string.wishlist_not_added
+    )
     Scaffold(
         topBar = {
             TopAppBar(
@@ -50,6 +59,25 @@ fun AppDetailsScreen(viewModel: AppDetailsViewModel, onBackClick: () -> Unit) {
                 navigationIcon = {
                     TextButton(onClick = onBackClick) {
                         Text(stringResource(R.string.app_details_back), color = Color.White)
+                    }
+                },
+                actions = {
+                    IconToggleButton(
+                        checked = isInWishlist,
+                        onCheckedChange = { viewModel.toggleWishlist() },
+                        enabled = content != null,
+                        modifier = Modifier.semantics { stateDescription = wishlistDescription }
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (isInWishlist) R.drawable.ic_wishlist_filled
+                                else R.drawable.ic_wishlist_outline
+                            ),
+                            contentDescription = stringResource(
+                                if (isInWishlist) R.string.wishlist_remove else R.string.wishlist_add
+                            ),
+                            tint = Color.White
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -118,6 +146,13 @@ private fun AppDetailsContent(state: AppDetailsState.Content, onInstallClick: ()
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        if (state.wishlistError) {
+            Text(
+                stringResource(R.string.wishlist_update_error),
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         InstallButton(state = state.installState, onClick = onInstallClick)
