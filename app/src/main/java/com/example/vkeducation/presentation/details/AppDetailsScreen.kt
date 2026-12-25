@@ -1,5 +1,6 @@
 package com.example.vkeducation.presentation.details
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,8 +116,9 @@ fun AppDetailsScreen(viewModel: AppDetailsViewModel, onBackClick: () -> Unit) {
 }
 
 @Composable
-private fun AppDetailsContent(state: AppDetailsState.Content, onInstallClick: () -> Unit) {
+internal fun AppDetailsContent(state: AppDetailsState.Content, onInstallClick: () -> Unit) {
     val app = state.app
+    var selectedIndex by rememberSaveable(app.id, app.screenshots) { mutableStateOf<Int?>(null) }
     val placeholder = painterResource(R.drawable.ic_catalog_app)
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -178,10 +183,20 @@ private fun AppDetailsContent(state: AppDetailsState.Content, onInstallClick: ()
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.width(240.dp).aspectRatio(16f / 9)
                             .clip(RoundedCornerShape(12.dp))
+                            .clickable { selectedIndex = index }
                     )
                 }
             }
         }
+    }
+
+    selectedIndex?.takeIf { it in app.screenshots.indices }?.let { index ->
+        ScreenshotViewer(
+            screenshots = app.screenshots,
+            index = index,
+            onSelect = { selectedIndex = it },
+            onClose = { selectedIndex = null }
+        )
     }
 }
 
