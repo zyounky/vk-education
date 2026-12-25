@@ -1,3 +1,31 @@
+# VK Education · Практическое задание 13
+
+Android-каталог приложений на Kotlin и Jetpack Compose. Нажмите на карточку в каталоге, затем на снимок в разделе «Скриншоты». В полноэкранном режиме кнопки «Предыдущий» и «Следующий» меняют изображение, а «Закрыть» и системная команда «Назад» возвращают к карточке.
+
+| Карточка QuickNote | Второй снимок | Ошибка загрузки |
+| --- | --- | --- |
+| <img src="docs/screenshots/viewer/phone-card.png" width="220" alt="Карточка со снимками"> | <img src="docs/screenshots/viewer/phone-second.png" width="220" alt="Просмотр второго снимка из пяти"> | <img src="docs/screenshots/viewer/phone-error.png" width="220" alt="Ошибка загрузки на локальных данных"> |
+
+## Запуск и проверка
+
+Откройте корень проекта в Android Studio. Сборка проверена с JDK 21 и Android SDK 37. Для загрузки каталога нужен интернет. Можно открыть QuickNote и нажать на второй снимок. Приложение показывает изображения учебного API в их исходных пропорциях.
+
+- [Подготовка окружения, команды сборки и проверок](AGENTS.md)
+- [Архитектура и подписка карточки на данные](docs/architecture.md)
+- [План и критерии приёмки](specs/screenshot-viewer.md)
+- [Полноэкранный просмотр](app/src/main/java/com/example/vkeducation/presentation/details/ScreenshotViewer.kt) и [UI-тесты](app/src/androidTest/java/com/example/vkeducation/presentation/details/ScreenshotViewerTest.kt)
+- [Снимки с телефона и планшета](docs/screenshots/viewer)
+- [Навык подготовки PR](.agents/skills/prepare-pr/SKILL.md)
+
+Для проверки без сети на запущенном эмуляторе можно выполнить только тесты просмотра.
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.vkeducation.presentation.details.ScreenshotViewerTest"
+```
+
+<details>
+<summary>Архив задания 6. Описание прежней версии с локальным каталогом</summary>
+
 # VK Education: практическое задание 6
 
 Каталог Android-приложений разделён на слои `data`, `domain` и `presentation` по принципам Clean Architecture. Решение продолжает задание 5 с ViewModel и одноразовыми Snackbar.
@@ -74,3 +102,5 @@ Presentation и Data зависят от контракта Domain. Domain со�
 - Lint: `app/build/reports/lint-results-debug.html`.
 
 Ветка: `homework/06-clean-architecture`, основана на `homework/05-viewmodel-state`. Для сдачи нужны ссылка на эту ветку репозитория и ссылка на Pull Request в `main`.
+
+</details>

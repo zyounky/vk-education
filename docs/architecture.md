@@ -35,3 +35,7 @@ class AppDetailsViewModel @Inject constructor(
 ```
 
 Например, для `ObserveAppDetailsUseCase` Hilt находит конструктор с `@Inject`, которому нужен [DetailsRepository](../app/src/main/java/com/example/vkeducation/domain/repository/DetailsRepository.kt). Привязка `@Binds` в [RepositoryModule](../app/src/main/java/com/example/vkeducation/di/RepositoryModule.kt) выбирает `AppDetailsRepository`. Его конструктор получает API из [NetworkModule](../app/src/main/java/com/example/vkeducation/di/NetworkModule.kt), DAO из [DatabaseModule](../app/src/main/java/com/example/vkeducation/di/DatabaseModule.kt) и маппер через `@Inject`. Подстановка тестового репозитория в use case не требует Android-контекста.
+
+## Состояние просмотра
+
+В `AppDetailsContent` индекс выбранного снимка хранится в `rememberSaveable`. Он сохраняется при повороте и сбрасывается, когда меняются приложение или список URL. [ScreenshotViewer](../app/src/main/java/com/example/vkeducation/presentation/details/ScreenshotViewer.kt) получает список, индекс и обработчики выбора и закрытия. Диалог оставляет карточку в композиции. Загрузкой отдельного изображения занимается Coil, поэтому ошибка снимка не переводит всю карточку в состояние `Error`.
