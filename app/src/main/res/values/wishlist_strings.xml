@@ -1,0 +1,7 @@
+<resources>
+    <string name="wishlist_add">Добавить в Wishlist</string>
+    <string name="wishlist_remove">Удалить из Wishlist</string>
+    <string name="wishlist_added">В Wishlist</string>
+    <string name="wishlist_not_added">Не в Wishlist</string>
+    <string name="wishlist_update_error">Не удалось сохранить Wishlist. Попробуйте ещё раз.</string>
+</resources>
